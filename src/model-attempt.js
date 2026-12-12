@@ -3,7 +3,7 @@ import { safeFetchFailure, WEBSOCKET_FAILURE_CODES } from './transport-failure.j
 
 const transports = new Set(['sse', 'websocket'])
 const choices = new Set(['sse', 'websocket', 'websocket-cached', 'auto', 'unknown'])
-const routes = new Set(['host', 'direct', 'environment', 'system', 'bypass', 'proxy', 'model-proxy', 'unknown'])
+const routes = new Set(['host', 'direct', 'environment', 'system', 'bypass', 'proxy', 'model-proxy', 'plugin-proxy', 'unknown'])
 const phases = new Set(['prepare', 'request', 'payload', 'stream'])
 const fetchPaths = new Set(['host-fetch', 'dedicated-proxy'])
 const elapsedBuckets = new Set(['under-1s', '1-5s', '5-15s', 'over-15s'])

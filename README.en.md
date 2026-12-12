@@ -240,6 +240,7 @@ Automatic account switching is **off by default**. With multiple ChatGPT account
 | **Search scope** | Choose live / cached search, disable search, or restrict domains | Set under Web & tools. Applies to Codex subscription searches only. |
 | **Stream inactivity timeout** | Set how long a request can receive no streamed data before it is aborted | 10 minutes by default; not an overall response deadline |
 | **Context budget** | Use standard, extended, or custom budgets per model | Limited by the model catalog |
+| **Plugin proxy** | Give only this plugin’s requests (sign-in, quota, models, search, images, subtask) an HTTP(S) proxy; other plugins and DeepSeek are unaffected | Settings → Codex → Models → Advanced; empty follows the environment or system proxy |
 | **GPT-Reserve** | Select the reserve model when your account offers it | Experimental; no promise of a separate reserve quota |
 
 </details>

@@ -5,7 +5,7 @@ export const isNetworkDiagnosticArea = area => areas.has(area)
 export const NETWORK_HISTORY_LIMIT = 32
 export const NETWORK_FAILURE_LIMIT = areas.size
 const codes = new Set(['timeout', 'dns', 'tls', 'connection', 'network', 'http-error'])
-const routes = new Set(['host', 'direct', 'environment', 'system', 'bypass', 'proxy', 'model-proxy', 'unknown'])
+const routes = new Set(['host', 'direct', 'environment', 'system', 'bypass', 'proxy', 'model-proxy', 'plugin-proxy', 'unknown'])
 const elapsedBuckets = new Set(['under-1s', '1-5s', '5-15s', 'over-15s'])
 
 export const safeNetworkTiming = ({ route, elapsed }) => ({

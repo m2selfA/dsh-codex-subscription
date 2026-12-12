@@ -12,6 +12,8 @@ import {
   DISABLED_MODELS_FIELD,
   MAX_CONNECTOR_ACCOUNT_LENGTH,
   OUTPUT_VERBOSITY_FIELD,
+  PROXY_URL_FIELD,
+  normalizePluginProxyUrl,
   SPEED_MODE_FIELD,
   normalizeCustomContextWindow,
   normalizeDisabledModels,
@@ -88,6 +90,10 @@ function buildPreferencePatch(payload) {
       return { error: publicError('internal', 'Invalid custom instructions preference') }
     }
     patch[CUSTOM_INSTRUCTIONS_FIELD] = instructions
+  }
+  if (Object.hasOwn(payload ?? {}, PROXY_URL_FIELD)) {
+    try { patch[PROXY_URL_FIELD] = normalizePluginProxyUrl(payload[PROXY_URL_FIELD]) }
+    catch { return { error: publicError('invalid-input', 'Invalid proxy URL') } }
   }
   if (Object.hasOwn(payload ?? {}, DISABLED_MODELS_FIELD)) {
     const disabled = payload[DISABLED_MODELS_FIELD]

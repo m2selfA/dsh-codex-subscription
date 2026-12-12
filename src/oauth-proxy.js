@@ -93,6 +93,10 @@ export async function resolveCodexOAuthProxy(options = {}) {
 
 export async function resolveCodexProxy(options = {}) {
   const target = options.target ?? new URL(`https://${CODEX_AUTH_HOST}/`)
+  // The plugin-owned proxy outranks every host-level default. An explicit plugin
+  // value means "this plugin only"; it must not depend on the process environment.
+  const owned = normalizeProxy(options.pluginProxy)
+  if (owned) return { url: owned, source: 'plugin' }
   const env = options.env ?? process.env
   if (bypassesProxy(target.hostname.toLowerCase(), defaultPortOf(target), env.NO_PROXY ?? env.no_proxy)) {
     return { url: undefined, source: 'bypass' }

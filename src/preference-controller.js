@@ -49,6 +49,8 @@ import {
   SEARCH_PROVIDER_FIELD,
   FETCH_PROVIDER_FIELD,
   normalizeFetchProvider,
+  PROXY_URL_FIELD,
+  normalizePluginProxyUrl,
   SPEED_MODE_FIELD,
 } from './settings-contract.js'
 import { readCapabilitySettings, CUSTOM_CONTEXT_OVERRIDES_FIELD } from './capability-settings.js'
@@ -224,6 +226,9 @@ export function createPreferenceController(rpc) {
         fetchOrderAvailable: value?.fetchOrderAvailable === true,
         [SPEED_MODE_FIELD]: normalizeSpeedMode(value?.[SPEED_MODE_FIELD]),
         [CUSTOM_INSTRUCTIONS_FIELD]: typeof value?.[CUSTOM_INSTRUCTIONS_FIELD] === 'string' ? value[CUSTOM_INSTRUCTIONS_FIELD] : '',
+        [PROXY_URL_FIELD]: (() => {
+          try { return normalizePluginProxyUrl(value?.[PROXY_URL_FIELD]) } catch { return '' }
+        })(),
         [OUTPUT_VERBOSITY_FIELD]: normalizeOutputVerbosity(value?.[OUTPUT_VERBOSITY_FIELD]),
         [INPUT_IMAGE_DETAIL_FIELD]: normalizeInputImageDetail(value?.[INPUT_IMAGE_DETAIL_FIELD]),
         [REASONING_SUMMARY_FIELD]: normalizeReasoningSummary(value?.[REASONING_SUMMARY_FIELD]),

@@ -236,6 +236,7 @@ Escolha o modelo conforme a tarefa, o raciocínio conforme a análise necessári
 | **Escopo da pesquisa** | Escolhe pesquisa ao vivo / em cache, desativa a pesquisa ou restringe os domínios | Configure em Web e ferramentas. Aplica-se somente às pesquisas da assinatura do Codex. |
 | **Tempo limite de inatividade do fluxo** | Define por quanto tempo uma solicitação pode ficar sem receber dados transmitidos antes de ser cancelada | 10 minutos por padrão; não é um prazo limite para a resposta inteira |
 | **Orçamento de contexto** | Usa orçamentos padrão, estendidos ou personalizados por modelo | Limitado pelo catálogo de modelos |
+| **Proxy do plugin** | Dá apenas às requisições deste plugin (login, cota, modelos, busca, imagens, subtarefa) um proxy HTTP(S); outros plugins e o DeepSeek não são afetados | Configurações → Codex → Modelos → Avançado; vazio segue o proxy do ambiente ou do sistema |
 | **GPT-Reserve** | Seleciona o modelo de reserva quando ele está disponível para sua conta | Experimental; não há garantia de uma cota de reserva separada |
 
 </details>

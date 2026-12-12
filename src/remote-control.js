@@ -56,6 +56,7 @@ export function createRemoteControl(options) {
       debug: process.env.DSH_CODEX_REMOTE_DEBUG === '1',
       credentials: options.credentials,
       fetch: options.fetch,
+      resolveProxy: options.resolveProxy,
       WebSocket: options.WebSocket,
       installationId: state.installationId,
       enrollment: state.enrollment,

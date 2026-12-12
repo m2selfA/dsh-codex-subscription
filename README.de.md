@@ -236,6 +236,7 @@ Wähle das Modell passend zur Aufgabe, die Denkstufe nach dem Analysebedarf und 
 | **Suchumfang** | Live- oder Cache-Suche auswählen, die Suche deaktivieren oder Domains einschränken | Unter „Web & Tools“ einstellbar. Gilt nur für die Suche über das Codex-Abo. |
 | **Zeitlimit bei Inaktivität des Streams** | Festlegen, wie lange bei einer Anfrage keine gestreamten Daten eingehen dürfen, bevor sie abgebrochen wird | Standardmäßig 10 Minuten; keine Gesamtfrist für die Antwort |
 | **Kontextbudget** | Standard-, erweiterte oder benutzerdefinierte Budgets pro Modell verwenden | Durch den Modellkatalog begrenzt |
+| **Plugin-Proxy** | Gibt nur den Anfragen dieses Plugins (Anmeldung, Kontingent, Modelle, Suche, Bilder, Teilaufgabe) einen HTTP(S)-Proxy; andere Plugins und DeepSeek sind nicht betroffen | Einstellungen → Codex → Modelle → Erweitert; leer folgt dem Umgebungs- oder Systemproxy |
 | **GPT-Reserve** | Das Reservemodell auswählen, sofern dein Konto es anbietet | Experimentell; kein Versprechen auf ein separates Reservekontingent |
 
 </details>

@@ -245,11 +245,21 @@ GPT-6.2 及后续模型会自动把可复用的系统指令放到 Responses `inp
 
 提示词缓存命中、回复能接上前文和推理项重放是不同的观测结果。[#264](https://github.com/WSL043/dsh-codex-subscription/issues/264) 的订阅 SSE 实测中，DSH 和 billion-context 压缩后都出现了 `prefix_mismatch`。空的 `input_transformations` 表示服务端未报告移除项，模型内部实际利用了哪些推理仍不可观测。云端压缩后再执行 DSH 压缩的对照也确认了旧检查点失效、随后成功重放新检查点。
 
+### 插件专用代理
+
+**设置 → Codex 订阅 → 模型 → 高级 → 插件专用代理** 可以只给本插件设置 HTTP(S) 代理，适合“Codex 需要代理、DeepSeek 不能走代理”的网络。填写后，本插件发起的全部请求都走该代理：ChatGPT 登录与令牌刷新、额度与用量、模型目录、模型 SSE 与 WebSocket、联网搜索、网页读取、生图、ChatGPT 连接器、手机远程、语音，以及 Codex 独立子任务（子进程会收到同样的 `HTTPS_PROXY`/`HTTP_PROXY`/`ALL_PROXY`）。其他插件、DeepSeek 模型和 DSH 自身进程的代理设置不受影响。
+
+留空表示继续沿用现有行为：环境变量（`HTTPS_PROXY`、`ALL_PROXY`、`NO_PROXY` 等）或 Windows/macOS 系统代理。填写后，插件代理由插件自己决定，不再读取上述环境变量；`DSH_CODEX_SSE_PROXY` 也会被插件代理覆盖。支持 `http://` 与 `https://`，可省略协议（按 `http://` 处理）；暂不支持 SOCKS。格式错误的地址无法保存。保存后立即生效，无需重启 DSH。
+
+有些代理会偶发挂起连接（尤其在并发请求时），因此本插件对走插件代理的请求会在收到响应头前快速失败并重试：GET/HEAD（额度、用量、模型目录等）每次尝试 3 秒、最多 3 次；对话、联网搜索、登录这类可安全重发的 POST 每次尝试 10 秒、最多 3 次。生图、重置卡、连接器写操作等有副作用的 POST 不重试，避免重复提交。
+
+如果本地代理需要解密 TLS，请按该代理的说明配置其 CA。
+
 ### Codex 模型 SSE 专用代理
 
 需要单独配置时，可在启动 DSH 的环境中将 `DSH_CODEX_SSE_PROXY` 设为可信的 HTTP 或 HTTPS CONNECT 代理，例如 `http://127.0.0.1:8787`，修改后重启 DSH。设置后，此值在 Codex 模型 SSE 请求中优先于通用代理和 `NO_PROXY`。代理地址无效或无法连接时，该请求会报错。
 
-登录、额度、手机远程和 WebSocket 仍使用各自原有的网络路径。通常应留空：模型 SSE 会经过宿主／SDK 的 fetch 中间件，通用代理在 fetch 下层生效。中间件转交本地服务的请求不会被送入外部代理。如果中间件由另一个进程转发，该进程自行管理上游代理；成功交给本地服务不代表已确认其上游出口。显式设置此变量则改用专用传输，不走上述普通 fetch 链。如果本地代理需要解密 TLS，请按该代理的说明配置其 CA。
+登录、额度、手机远程和 WebSocket 仍使用各自原有的网络路径。通常应留空：模型 SSE 会经过宿主／SDK 的 fetch 中间件，通用代理在 fetch 下层生效。中间件转交本地服务的请求不会被送入外部代理。如果中间件由另一个进程转发，该进程自行管理上游代理；成功交给本地服务不代表已确认其上游出口。显式设置此变量则改用专用传输，不走上述普通 fetch 链。如果本地代理需要解密 TLS，请按该代理的说明配置其 CA。已填写**插件专用代理**时该变量不再生效。
 
 如需用 billion-context 压缩对话，请使用 **3.2.14 或更新版本**的订阅插件，启用 billion-context，选择 **SSE**，并保持 `DSH_CODEX_SSE_PROXY` 未设置。如果 billion-context 的上游连接需要自动发现 Windows 系统代理，请将其上游代理模式设为 `auto`，并确认正在运行的代理已加载该设置。检查 billion-context 日志，确认同一会话有模型请求和压缩块。仅有正常回复或能调用 `acp_status`，不足以确认压缩已生效。验证配置见 [#254](https://github.com/WSL043/dsh-codex-subscription/issues/254)。
 

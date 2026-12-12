@@ -236,6 +236,7 @@ Choisissez le modèle selon la tâche, le raisonnement selon l’analyse nécess
 | **Portée de la recherche** | Choisir la recherche en direct / en cache, désactiver la recherche ou limiter les domaines | Dans Web et outils. S’applique uniquement aux recherches de l’abonnement Codex. |
 | **Délai d’inactivité du flux** | Définir combien de temps une requête peut ne recevoir aucune donnée en flux avant d’être interrompue | 10 minutes par défaut ; ne constitue pas un délai limite global de réponse |
 | **Budget de contexte** | Utiliser un budget standard, étendu ou personnalisé pour chaque modèle | Limité par le catalogue de modèles |
+| **Proxy du plugin** | Donne uniquement aux requêtes de ce plugin (connexion, quota, modèles, recherche, images, sous-tâche) un proxy HTTP(S) ; les autres plugins et DeepSeek ne sont pas affectés | Réglages → Codex → Modèles → Avancé ; vide suit le proxy de l’environnement ou du système |
 | **GPT-Reserve** | Sélectionner le modèle de réserve lorsque votre compte le propose | Expérimental ; aucun quota de réserve distinct n’est garanti |
 
 </details>

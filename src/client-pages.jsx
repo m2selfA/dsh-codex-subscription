@@ -17,7 +17,7 @@ import {
   PickerModelsPreference, QuickQuotaPreference, ReasoningCachePreference, ReasoningSummaryPreference, RetryPolicyPreference, SearchProviderPreference,
   StreamIdleTimeoutPreference, FetchOrderPreference,
 } from './client-preferences.jsx'
-import { COMPOSER_MODEL_PICKER_MODES, CUSTOM_INSTRUCTIONS_FIELD, CUSTOM_INSTRUCTIONS_LIMIT, OUTPUT_VERBOSITY_DEFAULT, OUTPUT_VERBOSITY_FIELD, OUTPUT_VERBOSITY_HIGH, OUTPUT_VERBOSITY_LOW, OUTPUT_VERBOSITY_MEDIUM, QUICK_QUOTA_MODE_OFF, SPEED_SHORTCUT_FIELD, SPEED_SHORTCUT_STYLES, SPEED_MODE_FIELD, SPEED_MODE_FAST, SPEED_MODE_STANDARD, SPEED_MODE_ULTRAFAST } from './settings-contract.js'
+import { COMPOSER_MODEL_PICKER_MODES, CUSTOM_INSTRUCTIONS_FIELD, CUSTOM_INSTRUCTIONS_LIMIT, MAX_PROXY_URL_LENGTH, OUTPUT_VERBOSITY_DEFAULT, OUTPUT_VERBOSITY_FIELD, OUTPUT_VERBOSITY_HIGH, OUTPUT_VERBOSITY_LOW, OUTPUT_VERBOSITY_MEDIUM, PROXY_URL_FIELD, QUICK_QUOTA_MODE_OFF, SPEED_SHORTCUT_FIELD, SPEED_SHORTCUT_STYLES, SPEED_MODE_FIELD, SPEED_MODE_FAST, SPEED_MODE_STANDARD, SPEED_MODE_ULTRAFAST } from './settings-contract.js'
 import { IMAGE_MODELS, imageModelLabel as modelLabel, isExperimentalImageModel } from './image-models.js'
 import { ImageChoice } from './image-preferences.jsx'
 import { useWebProviderForm, webProviderTitle } from './client-web-provider-settings.jsx'
@@ -129,6 +129,37 @@ function CustomInstructionsPreference({ preference, snapshot, t }) {
   </div>
 }
 
+function proxyDraftInvalid(draft) {
+  if (draft === null) return false
+  const candidate = draft.trim()
+  if (candidate === '') return false
+  try {
+    const url = new URL(candidate.includes('://') ? candidate : `http://${candidate}`)
+    return !['http:', 'https:'].includes(url.protocol) || url.hostname === ''
+  } catch {
+    return true
+  }
+}
+
+function ProxyPreference({ preference, snapshot, t }) {
+  const id = useId()
+  const [draft, setDraft] = useState(null)
+  const saved = snapshot[PROXY_URL_FIELD] ?? ''
+  const value = draft ?? saved
+  const invalid = proxyDraftInvalid(draft)
+  return <div className="codexCustomInstructions">
+    <SettingsLabel as="label" htmlFor={id}>{t('proxyUrlTitle')}</SettingsLabel>
+    <Hint>{t('proxyUrlHint')}</Hint>
+    <input id={id} type="text" value={value} maxLength={MAX_PROXY_URL_LENGTH} spellCheck={false}
+      placeholder="http://127.0.0.1:7890" aria-invalid={invalid || undefined}
+      disabled={snapshot.status !== 'ready' || snapshot.hostReadOnly || snapshot.saving} onChange={event => setDraft(event.target.value)} />
+    <Button variant="outline" size="sm" disabled={!ready(snapshot) || invalid || value === saved}
+      onClick={async () => { if (await preference.set({ [PROXY_URL_FIELD]: value.trim() })) setDraft(null) }}>
+      {t('proxyUrlSave')}
+    </Button>
+  </div>
+}
+
 export function ModelsPage({ preference, t, defaultModel, rpc, active, accountKey }) {
   const snapshot = usePreferenceSnapshot(preference)
   const loaded = snapshot.status === 'ready'
@@ -174,6 +205,8 @@ export function ModelsPage({ preference, t, defaultModel, rpc, active, accountKe
     <details className="codexSubscriptionCard codexAdvancedFold">
       <summary>{t('advancedTitle')}<span>{t('advancedSummary')}</span></summary>
       <div className="codexAdvancedBody">
+        <ProxyPreference preference={preference} snapshot={snapshot} t={t} />
+        <div className="codexSubscriptionDivider" />
         <ContextWindowPreference preference={preference} t={t} />
         <div className="codexSubscriptionDivider" />
         <ReasoningCachePreference preference={preference} t={t} />

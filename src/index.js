@@ -61,13 +61,15 @@ import {
   CONTEXT_MODE_FIELD, CUSTOM_CONTEXT_MODEL_CAPS, CUSTOM_CONTEXT_MODEL_DEFAULTS,
   CUSTOM_CONTEXT_MODEL_FIELDS, CUSTOM_CONTEXT_WINDOW_FIELD, CUSTOM_INSTRUCTIONS_FIELD,
   CUSTOM_INSTRUCTIONS_LIMIT, DEFAULT_ACCOUNT_FAILOVER, DEFAULT_AUTO_QUOTA_RETRY,
-  DEFAULT_CONNECTOR_ACCOUNT, DEFAULT_CUSTOM_CONTEXT_WINDOW, DEFAULT_REASONING_EFFORT_FIELD,
+  DEFAULT_CONNECTOR_ACCOUNT, DEFAULT_CUSTOM_CONTEXT_WINDOW, DEFAULT_PROXY_URL,
+  DEFAULT_REASONING_EFFORT_FIELD,
   DISABLED_MODELS_FIELD, INPUT_IMAGE_DETAIL_FIELD, LEGACY_QUICK_QUOTA_FIELD,
-  MAX_CONNECTOR_ACCOUNT_LENGTH, QUICK_QUOTA_MODE_FIELD, QUICK_QUOTA_MODE_FORECAST,
+  MAX_CONNECTOR_ACCOUNT_LENGTH, MAX_PROXY_URL_LENGTH, PROXY_URL_FIELD,
+  QUICK_QUOTA_MODE_FIELD, QUICK_QUOTA_MODE_FORECAST,
   REASONING_SUMMARY_FIELD, RETRY_POLICY_FIELD,
   SPEED_MODE_FIELD, STREAM_IDLE_TIMEOUT_MINUTES_FIELD, normalizeConnectorMode,
   normalizeContextMode, normalizeCustomContextWindow, normalizeDefaultReasoningEffort,
-  normalizeDisabledModels, normalizeQuickQuotaMode, normalizeRetryPolicy,
+  normalizeDisabledModels, normalizePluginProxyUrl, normalizeQuickQuotaMode, normalizeRetryPolicy,
   normalizeStreamIdleTimeoutMinutes,
 } from './settings-contract.js'
 import { createSketchAgentBridge } from './sketch-agent-bridge.js'
@@ -118,6 +120,19 @@ const settingsFields = {
   [AUTO_QUOTA_RETRY_FIELD]: z.boolean().default(DEFAULT_AUTO_QUOTA_RETRY),
   [ACCOUNT_FAILOVER_FIELD]: z.boolean().default(DEFAULT_ACCOUNT_FAILOVER),
   [CUSTOM_INSTRUCTIONS_FIELD]: z.string().max(CUSTOM_INSTRUCTIONS_LIMIT).default(''),
+  [PROXY_URL_FIELD]: z.transform(z.string().max(MAX_PROXY_URL_LENGTH), value => {
+    // Self-contained on purpose: the browser rehydrates this serialized transform
+    // and cannot resolve module imports or outer constants.
+    if (typeof value !== 'string') throw new Error('Invalid proxy URL')
+    const raw = value.trim()
+    if (raw === '') return ''
+    if (raw.length > 2048) throw new Error('Invalid proxy URL')
+    let url
+    try { url = new URL(raw.includes('://') ? raw : `http://${raw}`) } catch { throw new Error('Invalid proxy URL') }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('Invalid proxy URL')
+    if (url.hostname === '') throw new Error('Invalid proxy URL')
+    return url.toString()
+  }).default(DEFAULT_PROXY_URL),
   subagentDefaultModel: z.transform(z.string().max(80), normalizeSubagentModel).default(''),
   [CONNECTOR_ACCOUNT_FIELD]: z.string().max(MAX_CONNECTOR_ACCOUNT_LENGTH).default(DEFAULT_CONNECTOR_ACCOUNT),
   ...Object.fromEntries(Object.entries(PREFERENCE_FIELDS).map(([field, rule]) => [field, rule.default === undefined ? z.union(rule.choices) : z.union(rule.choices).default(rule.default)])),
@@ -144,9 +159,15 @@ export function apply(ctx, config = {}) {
   diagnosticLog.info('plugin', `loaded ${PACKAGE_VERSION}`, `DSH ${hostDshVersion() ?? 'unknown'}, node ${process.version}, ${process.platform}`)
   setAuthFailureLogger((message, detail) => diagnosticLog.error('auth', message, detail))
   const network = createCodexNetworkTransport({
+    // The saved plugin proxy covers every request this plugin makes; empty keeps
+    // the host's environment/system proxy path unchanged.
+    pluginProxy: () => settings.get()[PROXY_URL_FIELD],
     onModelProxyProtocol: event => diagnosticLog.info('model-connection', `socket #${event.socketId} ${event.protocol} request #${event.requestNumber}`),
   })
   ctx.effect(() => () => network.dispose(), 'codex-subscription: model SSE proxy pool')
+  // Every plugin-owned resolver reads the same saved value, so a proxy change
+  // applies to HTTP, WebSocket, OAuth and the Codex subtask without a restart.
+  const resolveScopedProxy = options => resolveCodexOAuthProxy({ ...options, pluginProxy: settings.get()[PROXY_URL_FIELD] })
   const diagnosticOperations = createDiagnosticOperations()
   ctx.effect(() => ctx.on?.('tools/result', (exec, result) => diagnosticOperations.tool(exec, result)), 'codex-subscription: operation evidence')
 
@@ -198,7 +219,10 @@ export function apply(ctx, config = {}) {
     return () => { dispose(); ctx.llm.emitAdaptersUpdated?.() }
   }, 'codex-subscription: Ultra execution preset'))
 
-  const connection = createSubscriptionConnection({ resolveMode: () => settings.get().connectionMode })
+  const connection = createSubscriptionConnection({
+    resolveMode: () => settings.get().connectionMode,
+    resolveProxy: resolveScopedProxy,
+  })
   const requestAccountBySession = new Map()
   // The settings surface edits DSH's own default model instead of keeping a
   // second copy, so every new conversation opens on what the user selected.
@@ -385,6 +409,7 @@ export function apply(ctx, config = {}) {
       maintenance: runtimeManagement.blocked,
       defaults: subagentDefaults,
       parentSpeed,
+      resolveProxy: resolveScopedProxy,
       modelMetadata: async (id, signal) => {
         if (!subagentCatalog.metadata(id)) await subagentCatalog.refresh({ signal }).catch(() => signal.throwIfAborted())
         return subagentCatalog.metadata(id)
@@ -590,7 +615,7 @@ export function apply(ctx, config = {}) {
       recovery: createVoiceTranscriptRecovery(dshHomePath('state', 'codex-subscription', 'voice-transcript-recovery')),
       resultStore: createVoiceResultStore(dshHomePath('state', 'codex-subscription', 'voice-results')),
       flushSession: session => ctx.get?.('sessions')?.flush?.(session),
-      resolveProxy: resolveCodexOAuthProxy,
+      resolveProxy: resolveScopedProxy,
       fetch: (input, init) => network.fetch('voice', input, init),
       credentials: signal => readSubscriptionCredentials(resolveAuth, options => store.read(PROVIDER, { ...options, signal }), signal),
       classifyHangUp: createVoiceHangupClassifier({
@@ -605,6 +630,7 @@ export function apply(ctx, config = {}) {
     credentials: signal => readSubscriptionCredentials(resolveAuth, options => store.read(PROVIDER, { ...options, signal }), signal),
     WebSocket,
     fetch: (input, init) => network.fetch('remote', input, init),
+    resolveProxy: resolveScopedProxy,
     stateFile: dshHomePath('state', 'codex-subscription', 'remote-control.json'),
     debugFile: dshHomePath('state', 'codex-subscription', 'remote-debug.jsonl'),
     hostName: `DSH (${hostname()})`,

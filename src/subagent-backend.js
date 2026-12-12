@@ -37,7 +37,7 @@ const CHILD_FEATURES_OFF = Object.freeze({
 })
 
 /** Reuse the official DSH process/turn provider; keep only subscription auth here. */
-export function createSubscriptionSubagent({ ctx, nativeHome, resolveAuth, store, refresh, loadRuntime, maintenance = () => false, defaults, parentSpeed, modelMetadata }) {
+export function createSubscriptionSubagent({ ctx, nativeHome, resolveAuth, store, refresh, loadRuntime, maintenance = () => false, defaults, parentSpeed, modelMetadata, resolveProxy = resolveCodexOAuthProxy }) {
   // Module imports are cached by Node. Recheck the optional executable before
   // each child so a repair, cancelled update or manual removal cannot reuse
   // stale preparation state.
@@ -70,7 +70,7 @@ export function createSubscriptionSubagent({ ctx, nativeHome, resolveAuth, store
           thread.serviceTier = mode === 'fast' ? 'priority' : mode === 'ultrafast' ? 'ultrafast' : 'default'
         }
         const { official, Transport, argv } = await load()
-        const proxy = await resolveCodexOAuthProxy({ target: new URL('https://chatgpt.com/') })
+        const proxy = await resolveProxy({ target: new URL('https://chatgpt.com/') })
         signal.throwIfAborted()
         await mkdir(nativeHome, { recursive: true })
         const env = { CODEX_HOME: nativeHome, ...(proxy ? { HTTPS_PROXY: proxy, HTTP_PROXY: proxy, ALL_PROXY: proxy } : {}) }

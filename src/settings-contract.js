@@ -26,6 +26,25 @@ export const normalizeFetchProvider = value => [FETCH_PROVIDER_CODEX, FETCH_PROV
 export const COMPOSER_MODEL_PICKER_MODES = Object.freeze(['auto', 'dsh', 'legacy'])
 export const normalizeComposerModelPicker = value => COMPOSER_MODEL_PICKER_MODES.includes(value) ? value : 'auto'
 
+// The plugin-owned proxy. Empty keeps the host's environment/system proxy path,
+// so a user whose other providers (DeepSeek) must stay direct can give only this
+// plugin a proxy without exporting HTTPS_PROXY for the whole DSH process.
+export const PROXY_URL_FIELD = 'proxyUrl'
+export const MAX_PROXY_URL_LENGTH = 2048
+export const DEFAULT_PROXY_URL = ''
+
+export function normalizePluginProxyUrl(value) {
+  if (value === undefined || value === null) return DEFAULT_PROXY_URL
+  if (typeof value !== 'string') throw new Error('Invalid proxy URL')
+  const raw = value.trim()
+  if (raw === '') return DEFAULT_PROXY_URL
+  if (raw.length > MAX_PROXY_URL_LENGTH) throw new Error('Invalid proxy URL')
+  let url
+  try { url = new URL(raw.includes('://') ? raw : `http://${raw}`) } catch { throw new Error('Invalid proxy URL') }
+  if (!['http:', 'https:'].includes(url.protocol) || url.hostname === '') throw new Error('Invalid proxy URL')
+  return url.toString()
+}
+
 export const SPEED_SHORTCUT_FIELD = 'speedShortcut'
 export const SPEED_SHORTCUT_STYLES = Object.freeze(['off', 'icon', 'hover', 'label'])
 export const normalizeSpeedShortcut = value => SPEED_SHORTCUT_STYLES.includes(value) ? value : 'off'

@@ -21,6 +21,8 @@ import {
   INPUT_IMAGE_DETAIL_FIELD,
   LEGACY_QUICK_QUOTA_FIELD,
   OUTPUT_VERBOSITY_FIELD,
+  PROXY_URL_FIELD,
+  normalizePluginProxyUrl,
   QUICK_QUOTA_MODE_FIELD,
   REASONING_SUMMARY_FIELD,
   RETRY_POLICY_FIELD,
@@ -115,6 +117,9 @@ export function createPluginPreferencesService({
         [SPEED_MODE_FIELD]: settings.get()[SPEED_MODE_FIELD],
         [SPEED_SHORTCUT_FIELD]: normalizeSpeedShortcut(settings.get()[SPEED_SHORTCUT_FIELD]),
         [CUSTOM_INSTRUCTIONS_FIELD]: settings.get()[CUSTOM_INSTRUCTIONS_FIELD] ?? '',
+        [PROXY_URL_FIELD]: (() => {
+          try { return normalizePluginProxyUrl(settings.get()[PROXY_URL_FIELD]) } catch { return '' }
+        })(),
         [OUTPUT_VERBOSITY_FIELD]: normalizeOutputVerbosity(settings.get()[OUTPUT_VERBOSITY_FIELD]),
         [INPUT_IMAGE_DETAIL_FIELD]: normalizeInputImageDetail(settings.get()[INPUT_IMAGE_DETAIL_FIELD]),
         [REASONING_SUMMARY_FIELD]: normalizeReasoningSummary(settings.get()[REASONING_SUMMARY_FIELD]),

@@ -236,6 +236,7 @@ Elige el modelo según la tarea, el razonamiento según el análisis necesario y
 | **Ámbito de búsqueda** | Elige entre búsqueda en directo o en caché, desactiva la búsqueda o limita los dominios | Configúralo en Web y herramientas. Solo se aplica a las búsquedas de la suscripción de Codex. |
 | **Tiempo de espera por inactividad de la transmisión** | Establece cuánto tiempo puede no recibir datos transmitidos una solicitud antes de cancelarse | 10 minutos de forma predeterminada; no es un límite de tiempo total para la respuesta |
 | **Presupuesto de contexto** | Usa presupuestos estándar, ampliados o personalizados por modelo | Limitado por el catálogo de modelos |
+| **Proxy del plugin** | Da solo a las solicitudes de este plugin (inicio de sesión, cuota, modelos, búsqueda, imágenes, subtarea) un proxy HTTP(S); otros plugins y DeepSeek no se ven afectados | Ajustes → Codex → Modelos → Avanzado; vacío sigue el proxy del entorno o del sistema |
 | **GPT-Reserve** | Selecciona el modelo de reserva cuando tu cuenta lo ofrece | Experimental; no se garantiza una cuota de reserva separada |
 
 </details>

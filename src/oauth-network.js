@@ -34,6 +34,9 @@ const wireBytes = message => {
 const MODEL_SSE_PROXY_ENV = 'DSH_CODEX_SSE_PROXY'
 const CODEX_HOSTS = new Set([CODEX_AUTH_HOST, CODEX_SUBSCRIPTION_HOST])
 const OAUTH_HOSTS = new Set([CODEX_AUTH_HOST])
+// When the plugin owns a proxy, its WebSocket connections may also target the
+// realtime voice and side-channel endpoints; these are not HTTP fetch hosts.
+const PLUGIN_PROXY_WEBSOCKET_HOSTS = new Set([CODEX_SUBSCRIPTION_HOST, 'realtime.chatgpt.com', 'api.openai.com'])
 
 const networkScope = new AsyncLocalStorage()
 let activeScopes = 0
@@ -102,7 +105,100 @@ export function transportResponseBody(response, signal) {
   })
 }
 
-export function fetchThroughProxy(input, init, proxyUrl, tls = {}) {
+// One keep-alive agent per proxy URL. Reusing the CONNECT tunnel matters: some
+// proxies accept a new CONNECT only slowly and a burst of fresh tunnels stalls,
+// which shows up as a 15-second timeout on quota and catalog reads.
+const proxyAgents = new Map()
+
+function proxyAgentFor(proxyUrl) {
+  let agent = proxyAgents.get(proxyUrl)
+  if (agent === undefined) {
+    agent = new HttpsProxyAgent(proxyUrl, { keepAlive: true, keepAliveMsecs: 30_000 })
+    proxyAgents.set(proxyUrl, agent)
+  }
+  return agent
+}
+
+export function disposeProxyAgents() {
+  const agents = [...proxyAgents.values()]
+  proxyAgents.clear()
+  for (const agent of agents) {
+    try { agent.destroy() } catch { /* already closed */ }
+  }
+}
+
+const RETRYABLE_METHODS = new Set(['GET', 'HEAD'])
+// The deadline covers CONNECT and response headers only; a slow body download
+// continues after the Response resolves. A flaky proxy often keeps a request
+// pending forever instead of resetting, so each attempt fails fast and the next
+// one gets a fresh tunnel. Three attempts stay inside a 15-second caller budget.
+const PROXY_ATTEMPT_TIMEOUT_MS = 3_000
+const PROXY_ATTEMPTS = 3
+const PROXY_RETRY_DELAY_MS = 150
+// Model turns and search are safe to re-send; their SSE headers can take longer
+// than a small JSON read, so each attempt gets a wider deadline.
+const PROXY_POST_ATTEMPT_TIMEOUT_MS = 10_000
+const PROXY_POST_ATTEMPTS = 3
+const PROXY_POST_RETRY_DELAY_MS = 250
+const SAFE_REPLAY_AREAS = new Set(['model', 'search', 'login'])
+
+const wait = ms => new Promise(resolve => { const timer = setTimeout(resolve, ms); timer.unref?.() })
+
+/**
+ * Retry a plugin-proxy request that failed before response headers arrived.
+ *
+ * GET/HEAD are cheap to repeat, so they get a short deadline and three attempts.
+ * POST bodies are retried only for requests that are safe to re-send (model
+ * turns, search, sign-in) and only when the body can be replayed; the attempt
+ * deadline is longer because a model turn may legitimately think before its SSE
+ * headers appear. Requests with side effects (image generation, quota resets,
+ * connector writes) keep a single attempt.
+ */
+function proxyRetryPlan(method, area) {
+  if (RETRYABLE_METHODS.has(method)) {
+    return { attempts: PROXY_ATTEMPTS, timeoutMs: PROXY_ATTEMPT_TIMEOUT_MS, delayMs: PROXY_RETRY_DELAY_MS }
+  }
+  if (method === 'POST' && SAFE_REPLAY_AREAS.has(area)) {
+    return { attempts: PROXY_POST_ATTEMPTS, timeoutMs: PROXY_POST_ATTEMPT_TIMEOUT_MS, delayMs: PROXY_POST_RETRY_DELAY_MS }
+  }
+  return undefined
+}
+
+function replayableBody(body) {
+  if (body === undefined || body === null) return true
+  return typeof body === 'string' || body instanceof URLSearchParams || body instanceof Uint8Array || ArrayBuffer.isView(body)
+}
+
+async function fetchThroughProxyWithRetry(proxyFetch, input, init, proxyUrl, settings = {}) {
+  const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase()
+  const plan = proxyRetryPlan(method, settings.area)
+  if (plan === undefined || !replayableBody(init?.body)) return await proxyFetch(input, init, proxyUrl)
+  const attemptTimeoutMs = settings.attemptTimeoutMs ?? plan.timeoutMs
+  const callerSignal = init?.signal ?? (input instanceof Request ? input.signal : undefined)
+  let lastError
+  for (let attempt = 0; attempt < plan.attempts; attempt += 1) {
+    callerSignal?.throwIfAborted()
+    if (attempt > 0) await wait(plan.delayMs * attempt)
+    callerSignal?.throwIfAborted()
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(new Error('proxy attempt timed out')), attemptTimeoutMs)
+    timer.unref?.()
+    const signal = callerSignal === undefined ? controller.signal : AbortSignal.any([callerSignal, controller.signal])
+    try {
+      // The plugin proxy keeps its tunnel alive across attempts: a fresh CONNECT
+      // burst is what stalls on some proxies.
+      return await proxyFetch(input, { ...init, signal }, proxyUrl, {}, { keepAlive: true })
+    } catch (error) {
+      if (callerSignal?.aborted) throw error
+      lastError = error
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+  throw lastError
+}
+
+export function fetchThroughProxy(input, init, proxyUrl, tls = {}, agentOptions = {}) {
   const target = new URL(typeof input === 'string' || input instanceof URL ? input : input.url)
   const body = bodyBytes(init?.body)
   const headers = new Headers(init?.headers)
@@ -111,7 +207,9 @@ export function fetchThroughProxy(input, init, proxyUrl, tls = {}) {
     const request = httpsRequest(target, {
       method: init?.method ?? 'GET',
       headers: Object.fromEntries(headers.entries()),
-      agent: proxyUrl ? new HttpsProxyAgent(proxyUrl, { signal: init?.signal }) : undefined,
+      agent: proxyUrl
+        ? (agentOptions.keepAlive ? proxyAgentFor(proxyUrl) : new HttpsProxyAgent(proxyUrl, { signal: init?.signal }))
+        : undefined,
       signal: init?.signal,
       ...(tls.ca ? { ca: tls.ca } : {}),
     }, response => {
@@ -156,12 +254,19 @@ async function fetchInCodexScope(scope, fetchBeforeScope, input, init) {
   const { options: scopedOptions, allowedHosts, resolved } = scope
   const proxyFetch = scopedOptions.fetchThroughProxy ?? fetchThroughProxy
   const target = new URL(typeof input === 'string' || input instanceof URL ? input : input.url)
-  if (target.protocol !== 'https:' || !allowedHosts.has(target.hostname)) return fetchBeforeScope(input, init)
+  const pluginProxyUrl = scopedOptions.pluginProxyUrl
+  if (target.protocol !== 'https:') return fetchBeforeScope(input, init)
+  // A plugin-owned proxy covers everything this plugin sends, including hosts it
+  // would otherwise leave to the host fetch chain (voice side channels, storage).
+  if (!allowedHosts.has(target.hostname) && pluginProxyUrl === undefined) return fetchBeforeScope(input, init)
   const dedicatedProxy = target.origin === `https://${CODEX_SUBSCRIPTION_HOST}` && target.pathname === CODEX_MODEL_SSE_PATH
     ? scopedOptions.modelSseProxy
     : undefined
   let route
-  if (dedicatedProxy) {
+  if (pluginProxyUrl !== undefined) {
+    // Explicit plugin proxy beats both the dedicated SSE variable and host defaults.
+    route = { url: pluginProxyUrl, source: 'plugin-proxy' }
+  } else if (dedicatedProxy) {
     route = { url: normalizeProxy(dedicatedProxy), source: 'model-proxy' }
   } else {
     let proxy = resolved.get(target.hostname)
@@ -172,7 +277,7 @@ async function fetchInCodexScope(scope, fetchBeforeScope, input, init) {
     route = await proxy
   }
   const hostModelFetch = scopedOptions.requestFetch && target.origin === `https://${CODEX_SUBSCRIPTION_HOST}`
-    && target.pathname === CODEX_MODEL_SSE_PATH && !dedicatedProxy
+    && target.pathname === CODEX_MODEL_SSE_PATH && !dedicatedProxy && pluginProxyUrl === undefined
   if (hostModelFetch || dedicatedProxy) scopedOptions.onModelFetchPath?.(hostModelFetch ? 'host-fetch' : 'dedicated-proxy')
   scopedOptions.onRoute?.(hostModelFetch ? 'host' : route.source)
   try { scopedOptions.onTransport?.('sse') } catch {}
@@ -204,7 +309,12 @@ async function fetchInCodexScope(scope, fetchBeforeScope, input, init) {
         } }
         response = await fetchBeforeScope(input, { ...init, dispatcher })
       }
-    } else response = await (route.url === undefined && !scopedOptions.standardHttps ? fetchBeforeScope(input, init) : proxyFetch(input, init, route.url, dedicatedProxy ? { ca: scopedOptions.modelSseCa } : {}))
+    } else if (route.url === undefined && !scopedOptions.standardHttps) response = await fetchBeforeScope(input, init)
+    else if (route.source === 'plugin-proxy') response = await fetchThroughProxyWithRetry(proxyFetch, input, init, route.url, {
+      area: scopedOptions.pluginProxyArea,
+      ...(scopedOptions.proxyAttemptTimeoutMs === undefined ? {} : { attemptTimeoutMs: scopedOptions.proxyAttemptTimeoutMs }),
+    })
+    else response = await proxyFetch(input, init, route.url, dedicatedProxy ? { ca: scopedOptions.modelSseCa } : {})
   } catch (error) {
     // Observe before SDK normalization discards Error.cause; diagnostics must
     // not change the original rejection or initiate another request.
@@ -256,11 +366,15 @@ export async function withCodexNetwork(run, options = {}) {
       construct(target, args, newTarget) {
         const scope = networkScope.getStore()
         const url = new URL(String(args[0]))
-        if (!scope?.options.websocket || url.protocol !== 'wss:' || url.hostname !== CODEX_SUBSCRIPTION_HOST) return Reflect.construct(target, args, newTarget)
-        const proxy = scope.options.websocketProxy
+        const pluginProxyUrl = scope?.options.pluginProxyUrl
+        const ownsHost = url.hostname === CODEX_SUBSCRIPTION_HOST
+          || (pluginProxyUrl !== undefined && PLUGIN_PROXY_WEBSOCKET_HOSTS.has(url.hostname))
+        if (!scope?.options.websocket || url.protocol !== 'wss:' || !ownsHost) return Reflect.construct(target, args, newTarget)
+        const proxy = pluginProxyUrl ?? scope.options.websocketProxy
         const observe = () => {
           const options = networkScope.getStore()?.options
-          try { options?.onTransport?.('websocket'); options?.onRoute?.(options.websocketProxy ? 'proxy' : 'direct') } catch {}
+          const source = pluginProxyUrl !== undefined ? 'plugin-proxy' : options.websocketProxy ? 'proxy' : 'direct'
+          try { options?.onTransport?.('websocket'); options?.onRoute?.(source) } catch {}
         }
         observe()
         const Socket = scope.options.WebSocket ?? WebSocket
@@ -383,9 +497,13 @@ export function createCodexNetworkTransport(options = {}) {
       const scoped = { ...options, ...connection }
       const modelRequest = area === 'model' && connection.requestFetch === true
       const explicitProxy = modelRequest ? (scoped.env ?? process.env)[MODEL_SSE_PROXY_ENV]?.trim() : undefined
+      // Read the plugin proxy for every attempt so a saved change takes effect
+      // without reinstalling the transport.
+      const pluginProxyUrl = normalizeProxy(options.pluginProxy?.())
       const value = await withCodexNetwork(operation, {
         ...scoped,
         ...(modelRequest ? { modelProxyPool } : {}),
+        ...(pluginProxyUrl === undefined ? {} : { pluginProxyUrl, pluginProxyArea: area, websocketProxy: pluginProxyUrl }),
         modelSseProxy: explicitProxy,
         onRoute: source => { route = source; routed = true; connection.onRoute?.(source) },
         transformResponse(response, target) {
@@ -426,6 +544,9 @@ export function createCodexNetworkTransport(options = {}) {
     }),
     snapshot: () => Object.fromEntries([...attempts].map(([area, value]) => [area, { ...value }])),
     drainModelProxyPool: () => modelProxyPool.drain(),
-    dispose: () => modelProxyPool.destroy(),
+    dispose: () => {
+      modelProxyPool.destroy()
+      disposeProxyAgents()
+    },
   })
 }
