@@ -88,11 +88,23 @@ function serviceTierEntries(value) {
   return found
 }
 
-function unsupportedCapabilities(value) {
+// Persistent is an opt-in execution preset. Only its timing hints are metadata;
+// never forward server-provided instructions or the deadline template.
+function persistentCatalogPreset(id, supported, messages) {
+  if (id !== 'gpt-6.3-astra' || !supported.some(level => level?.effort === 'persistent')) return undefined
+  const budget = messages?.persistent_turn_budget
+  if (!record(budget)) return Object.freeze({ budgetSeconds: 86_400, refreshIntervalSeconds: 43_200 })
+  const budgetSeconds = Math.min(positiveInteger(budget.budget_seconds) ?? 86_400, 86_400)
+  // Codex keeps a supplied budget fixed unless it explicitly enables renewal.
+  const refreshIntervalSeconds = Math.min(positiveInteger(budget.refresh_interval_seconds) ?? 0, budgetSeconds)
+  return Object.freeze({ budgetSeconds, refreshIntervalSeconds })
+}
+
+function unsupportedCapabilities(value, ultra, persistent) {
   const reasoning = capabilityNames((value.supported_reasoning_levels ?? []).map(item => item?.effort))
-    .filter(level => !['none', ...LEVELS.slice(1), ...(ultraCatalogPreset(value) ? ['ultra'] : [])].includes(level))
+    .filter(level => !['none', ...LEVELS.slice(1), ...(ultra ? ['ultra'] : []), ...(persistent ? ['persistent'] : [])].includes(level))
   const inputs = capabilityNames(Array.isArray(value.input_modalities) ? value.input_modalities : [])
-    .filter(input => !['text', 'image'].includes(input))
+    .filter(input => !['text', 'image', 'audio'].includes(input))
   const speeds = capabilityNames([
     ...(Array.isArray(value.additional_speed_tiers) ? value.additional_speed_tiers : []),
     ...(Array.isArray(value.service_tiers) ? value.service_tiers.map(tier => tier?.id) : []),
@@ -115,10 +127,11 @@ function visibleModel(value, displayNames, now) {
   const thinkingLevelMap = reasoningMap(supported)
   const defaultEffort = value.default_reasoning_level === 'none' ? 'off' : value.default_reasoning_level
   const defaultReasoningEffort = LEVELS.includes(defaultEffort) && thinkingLevelMap[defaultEffort] != null ? defaultEffort : undefined
-  const input = Array.isArray(value.input_modalities)
-    ? value.input_modalities.filter(item => ['text', 'image'].includes(item))
-    : ['text', 'image']
-  const unsupported = unsupportedCapabilities({ ...value, supported_reasoning_levels: supported })
+  const rawInputs = Array.isArray(value.input_modalities) ? value.input_modalities : ['text', 'image']
+  const input = rawInputs.filter(item => ['text', 'image'].includes(item))
+  const ultra = ultraCatalogPreset(value)
+  const persistent = persistentCatalogPreset(id, supported, value.model_messages)
+  const unsupported = unsupportedCapabilities({ ...value, supported_reasoning_levels: supported }, ultra, persistent)
   const upgradeTo = upgradeModelId(value)
   const retirement = retirementNotice(value, now, displayNames.get(upgradeTo))
   const notice = retirement?.text
@@ -139,7 +152,8 @@ function visibleModel(value, displayNames, now) {
     ...(positiveInteger(value.max_context_window) === undefined ? {} : { maxContextWindow: value.max_context_window }),
     reasoning: supported.length > 0,
     supportsReasoningEffortUpdates: value.supports_reasoning_effort_updates === true,
-    ...(ultraCatalogPreset(value) === undefined ? {} : { ultra: ultraCatalogPreset(value) }),
+    ...(ultra === undefined ? {} : { ultra }),
+    ...(persistent === undefined ? {} : { persistent }),
     thinkingLevelMap,
     ...(defaultReasoningEffort === undefined ? {} : { defaultReasoningEffort }),
     supportVerbosity: value.support_verbosity === true,
@@ -148,6 +162,7 @@ function visibleModel(value, displayNames, now) {
     supportsFast: speedTierIds(value).some(tier => tier === 'fast' || tier === 'priority'),
     // Only offered when this account's catalog lists it for the model (Pro 500 today).
     supportsUltrafast: speedTierIds(value).includes('ultrafast'),
+    supportsAudio: rawInputs.includes('audio'),
   }
 }
 
@@ -175,7 +190,7 @@ export function officialReviewModel(value, parentId) {
   const effort = levels.some(level => (record(level) ? level.effort : level) === 'low')
     ? 'low'
     : nonEmpty(preset.default_reasoning_level)
-  return { id, ...(effort === undefined ? {} : { effort }) }
+  return { id, ...(effort === undefined || effort === 'persistent' ? {} : { effort }) }
 }
 
 export function parseOfficialModelCatalog(value, now = Date.now()) {

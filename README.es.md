@@ -68,7 +68,7 @@ Consulta la [guía oficial de DSH](https://github.com/deepseek-ai/deepseek-harne
 2. Pega el nombre de este paquete, incluida su versión, en el campo **Nombre o dirección del paquete**:
 
    ```text
-   dsh-codex-subscription@3.3.0
+   dsh-codex-subscription@3.3.3
    ```
 
 3. Haz clic en **Instalar** y espera a que termine. Sigue las instrucciones de la página; guarda tu trabajo antes de reiniciar si se te solicita.
@@ -85,7 +85,7 @@ Por qué se incluye la versión: la página de complementos de DSH solo instala 
 <summary>Instalación desde la terminal (con un comando dsh existente)</summary>
 
 ```sh
-dsh plugin --profile web add dsh-codex-subscription@3.3.0
+dsh plugin --profile web add dsh-codex-subscription@3.3.3
 ```
 
 Sigue las instrucciones para reiniciar y luego inicia sesión en **Configuración → Codex**. Tanto la página Complementos como la terminal usan la administración de instalaciones de DSH.
@@ -98,7 +98,7 @@ Sigue las instrucciones para reiniciar y luego inicia sesión en **Configuració
 Después de iniciar sesión y seleccionar un modelo de Codex en Web, instala el mismo complemento en el perfil Headless:
 
 ```sh
-dsh plugin --profile headless add dsh-codex-subscription@3.3.0
+dsh plugin --profile headless add dsh-codex-subscription@3.3.3
 dsh --profile headless "Reply with only the word: ok"
 ```
 
@@ -164,9 +164,15 @@ La pizarra admite capas, curvas nativas, pinceles, degradados, desenfoque, modos
 <details>
 <summary>Ejemplo de dibujo del Agente: chica ballena</summary>
 
-Los agentes dibujaron estos ejemplos en la pizarra de bocetos con trazos nativos editables, sin recurrir a la generación de imágenes. Los tres usaron la misma referencia y la misma configuración de herramientas de dibujo. Son ejecuciones individuales con distintos niveles de razonamiento y duraciones.
+Los agentes dibujaron estos ejemplos en la pizarra de bocetos con trazos nativos editables, sin recurrir a la generación de imágenes. Todos usaron la misma referencia y la misma configuración de herramientas de dibujo. Son ejecuciones individuales con distintos niveles de razonamiento y duraciones.
 
 <p align="center"><b>Imagen de referencia</b><br><img src="docs/assets/sketch-niang-reference.webp" width="320" alt="Imagen de referencia original de la chica ballena"></p>
+
+<table>
+<tr><th width="50%">GPT-6.3-Astra</th><th width="50%">DeepSeek-V4.1-Flash-1214</th></tr>
+<tr><td><img src="docs/assets/sketch-niang-astra-6-3.png" width="320" alt="Dibujo de una chica ballena creado por GPT-6.3-Astra en el tablero de bocetos"></td><td><img src="docs/assets/sketch-niang-deepseek-v4-1-flash-1214.png" width="320" alt="Dibujo de una chica ballena creado por DeepSeek-V4.1-Flash-1214 en el tablero de bocetos"></td></tr>
+<tr><td>Medio · 14 min 1 s<br>497 trazos</td><td>Alto · 23 min 21 s<br>1,044 trazos</td></tr>
+</table>
 
 <table>
 <tr><th width="33%">GPT-6-Astra</th><th width="33%">GPT-6.1-Sol</th><th width="33%">DeepSeek Flash</th></tr>
@@ -332,7 +338,7 @@ Busca este plugin en la página **Complementos** de DSH y usa la opción de actu
 <summary>Comandos de terminal</summary>
 
 ```sh
-dsh plugin --profile web update dsh-codex-subscription@3.3.0
+dsh plugin --profile web update dsh-codex-subscription@3.3.3
 ```
 
 Ejecuta solo si quieres desinstalarlo:

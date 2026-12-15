@@ -60,7 +60,7 @@ CLI 和 Web 的 Node.js 要求见 [DSH 官方运行说明](https://github.com/de
 2. 在 **包名或地址** 输入框中粘贴下面的包名（已带版本号）：
 
    ```text
-   dsh-codex-subscription@3.3.0
+   dsh-codex-subscription@3.3.3
    ```
 
 3. 点击 **安装**，等待安装完成；按页面提示操作，需要重启时先保存工作。
@@ -77,7 +77,7 @@ CLI 和 Web 的 Node.js 要求见 [DSH 官方运行说明](https://github.com/de
 <summary>终端安装（已能运行 dsh 命令）</summary>
 
 ```sh
-dsh plugin --profile web add dsh-codex-subscription@3.3.0
+dsh plugin --profile web add dsh-codex-subscription@3.3.3
 ```
 
 安装完成后按提示重启 DSH，再到 **设置 → Codex 订阅** 登录。插件页面和终端均由 DSH 管理安装。
@@ -90,7 +90,7 @@ dsh plugin --profile web add dsh-codex-subscription@3.3.0
 先在 Web 中完成登录并选择一次 Codex 模型，再把同一个插件安装到 Headless profile：
 
 ```sh
-dsh plugin --profile headless add dsh-codex-subscription@3.3.0
+dsh plugin --profile headless add dsh-codex-subscription@3.3.3
 dsh --profile headless "只回复：ok"
 ```
 
@@ -150,9 +150,15 @@ dsh --profile headless "只回复：ok"
 <details>
 <summary>Agent 绘图实例：鲸鱼娘</summary>
 
-以下实例由 Agent 在草图画板上使用原生可编辑笔画绘制，没有调用生图工具。三者使用相同参考图和绘图工具基线；档位、耗时不同，展示的是各一次实跑结果。
+以下实例由 Agent 在草图画板上使用原生可编辑笔画绘制，没有调用生图工具。均使用相同参考图和绘图工具基线；档位、耗时不同，展示的是各一次实跑结果。
 
 <p align="center"><b>原图</b><br><img src="docs/assets/sketch-niang-reference.webp" width="320" alt="鲸鱼娘原始参考图"></p>
+
+<table>
+<tr><th width="50%">GPT-6.3-Astra</th><th width="50%">DeepSeek-V4.1-Flash-1214</th></tr>
+<tr><td><img src="docs/assets/sketch-niang-astra-6-3.png" width="320" alt="GPT-6.3-Astra 在草图画板绘制的鲸鱼娘"></td><td><img src="docs/assets/sketch-niang-deepseek-v4-1-flash-1214.png" width="320" alt="DeepSeek-V4.1-Flash-1214 在草图画板绘制的鲸鱼娘"></td></tr>
+<tr><td>Medium · 14 分 1 秒<br>497 笔</td><td>High · 23 分 21 秒<br>1,044 笔</td></tr>
+</table>
 
 <table>
 <tr><th width="33%">GPT-6-Astra</th><th width="33%">GPT-6.1-Sol</th><th width="33%">DeepSeek Flash</th></tr>
@@ -312,7 +318,7 @@ dsh --profile headless "只回复：ok"
 <summary>终端方式</summary>
 
 ```sh
-dsh plugin --profile web update dsh-codex-subscription@3.3.0
+dsh plugin --profile web update dsh-codex-subscription@3.3.3
 ```
 
 仅在需要卸载时运行：

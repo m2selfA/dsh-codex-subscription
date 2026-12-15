@@ -68,7 +68,7 @@ CLI と Web の Node.js 要件は [DSH の公式手順](https://github.com/deeps
 2. バージョンを含めた以下のパッケージ名を、**パッケージ名またはアドレス**欄に貼り付けます。
 
    ```text
-   dsh-codex-subscription@3.3.0
+   dsh-codex-subscription@3.3.3
    ```
 
 3. **インストール**をクリックし、完了するまで待ちます。ページの指示に従ってください。再起動を求められた場合は、その前に作業内容を保存してください。
@@ -85,7 +85,7 @@ CLI と Web の Node.js 要件は [DSH の公式手順](https://github.com/deeps
 <summary>ターミナルからインストール（dsh コマンドがすでにある場合）</summary>
 
 ```sh
-dsh plugin --profile web add dsh-codex-subscription@3.3.0
+dsh plugin --profile web add dsh-codex-subscription@3.3.3
 ```
 
 再起動の指示に従い、その後 **設定 → Codex** でサインインしてください。プラグインページとターミナルのどちらからインストールしても、DSH のインストール管理機能が使用されます。
@@ -98,7 +98,7 @@ dsh plugin --profile web add dsh-codex-subscription@3.3.0
 Web でサインインし、Codex モデルを選択した後、Headless プロファイルにも同じプラグインをインストールします。
 
 ```sh
-dsh plugin --profile headless add dsh-codex-subscription@3.3.0
+dsh plugin --profile headless add dsh-codex-subscription@3.3.3
 dsh --profile headless "Reply with only the word: ok"
 ```
 
@@ -164,9 +164,15 @@ ChatGPT アカウントを連携し、DSH で Codex モデルを選び、設定�
 <details>
 <summary>Agent による描画例：クジラの女の子</summary>
 
-Agent は画像生成を呼び出さず、ネイティブの編集可能なストロークを使って、これらの例をスケッチボード上に描きました。3つとも同じ参照画像と描画ツールの基本設定を使用しています。これらは、推論量と所要時間が異なる個別の実行例です。
+Agent は画像生成を呼び出さず、ネイティブの編集可能なストロークを使って、これらの例をスケッチボード上に描きました。いずれも同じ参照画像と描画ツールの基本設定を使用しています。これらは、推論量と所要時間が異なる個別の実行例です。
 
 <p align="center"><b>参照画像</b><br><img src="docs/assets/sketch-niang-reference.webp" width="320" alt="クジラの少女の元の参照画像"></p>
+
+<table>
+<tr><th width="50%">GPT-6.3-Astra</th><th width="50%">DeepSeek-V4.1-Flash-1214</th></tr>
+<tr><td><img src="docs/assets/sketch-niang-astra-6-3.png" width="320" alt="スケッチボードで GPT-6.3-Astra が作成したクジラの少女の絵"></td><td><img src="docs/assets/sketch-niang-deepseek-v4-1-flash-1214.png" width="320" alt="スケッチボードで DeepSeek-V4.1-Flash-1214 が作成したクジラの少女の絵"></td></tr>
+<tr><td>中 · 14分1秒<br>497ストローク</td><td>高 · 23分21秒<br>1,044ストローク</td></tr>
+</table>
 
 <table>
 <tr><th width="33%">GPT-6-Astra</th><th width="33%">GPT-6.1-Sol</th><th width="33%">DeepSeek Flash</th></tr>
@@ -332,7 +338,7 @@ DSH の **プラグイン** ページでこのプラグインを見つけ、更�
 <summary>ターミナルコマンド</summary>
 
 ```sh
-dsh plugin --profile web update dsh-codex-subscription@3.3.0
+dsh plugin --profile web update dsh-codex-subscription@3.3.3
 ```
 
 アンインストールする場合にのみ実行してください：

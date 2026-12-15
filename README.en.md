@@ -68,7 +68,7 @@ See the [official DSH run guide](https://github.com/deepseek-ai/deepseek-harness
 2. Paste this package name, with its version, into the **Package name or address** field:
 
    ```text
-   dsh-codex-subscription@3.3.0
+   dsh-codex-subscription@3.3.3
    ```
 
 3. Click **Install** and wait for completion. Follow the page instructions; save your work before restarting if requested.
@@ -85,7 +85,7 @@ Why the version is included: DSH's plugin page only installs versions that are a
 <summary>Terminal installation (with an existing dsh command)</summary>
 
 ```sh
-dsh plugin --profile web add dsh-codex-subscription@3.3.0
+dsh plugin --profile web add dsh-codex-subscription@3.3.3
 ```
 
 Follow the restart instructions, then sign in under **Settings → Codex**. Both the Plugins page and the terminal use DSH's installation management.
@@ -98,7 +98,7 @@ Follow the restart instructions, then sign in under **Settings → Codex**. Both
 After signing in and selecting a Codex model in Web, install the same plugin in the Headless profile:
 
 ```sh
-dsh plugin --profile headless add dsh-codex-subscription@3.3.0
+dsh plugin --profile headless add dsh-codex-subscription@3.3.3
 dsh --profile headless "Reply with only the word: ok"
 ```
 
@@ -164,9 +164,15 @@ The board supports layers, native curves, brushes, gradients, blur, blend modes,
 <details>
 <summary>Agent drawing example: whale girl</summary>
 
-The agents drew these examples on the sketch board using native editable strokes, without calling image generation. All three used the same reference and drawing-tool baseline. These are individual runs with different effort levels and durations.
+The agents drew these examples on the sketch board using native editable strokes, without calling image generation. All runs used the same reference and drawing-tool baseline. These are individual runs with different effort levels and durations.
 
 <p align="center"><b>Reference image</b><br><img src="docs/assets/sketch-niang-reference.webp" width="320" alt="Original whale-girl reference image"></p>
+
+<table>
+<tr><th width="50%">GPT-6.3-Astra</th><th width="50%">DeepSeek-V4.1-Flash-1214</th></tr>
+<tr><td><img src="docs/assets/sketch-niang-astra-6-3.png" width="320" alt="Whale-girl drawing made by GPT-6.3-Astra on the sketch board"></td><td><img src="docs/assets/sketch-niang-deepseek-v4-1-flash-1214.png" width="320" alt="Whale-girl drawing made by DeepSeek-V4.1-Flash-1214 on the sketch board"></td></tr>
+<tr><td>Medium · 14 min 1 s<br>497 strokes</td><td>High · 23 min 21 s<br>1,044 strokes</td></tr>
+</table>
 
 <table>
 <tr><th width="33%">GPT-6-Astra</th><th width="33%">GPT-6.1-Sol</th><th width="33%">DeepSeek Flash</th></tr>
@@ -336,7 +342,7 @@ Find this plugin on the DSH **Plugins** page and use its update or uninstall act
 <summary>Terminal commands</summary>
 
 ```sh
-dsh plugin --profile web update dsh-codex-subscription@3.3.0
+dsh plugin --profile web update dsh-codex-subscription@3.3.3
 ```
 
 Run only when you want to uninstall:

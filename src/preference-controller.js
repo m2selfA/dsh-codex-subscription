@@ -83,7 +83,6 @@ export function createPreferenceController(rpc) {
   let fetchOrderNeedsReload = false
   let restartRequired = false
   let composerModelPickerActive = false
-  let composerModelPickerConflict = false
 
   const sameModels = (left, right) => left.length === right.length
     && left.every((model, index) => JSON.stringify(model) === JSON.stringify(right[index]))
@@ -103,7 +102,6 @@ export function createPreferenceController(rpc) {
       composerPredictions: value?.composerPredictions === 'on' ? 'on' : 'off',
       composerModelPicker: normalizeComposerModelPicker(value?.composerModelPicker),
       composerModelPickerActive,
-      composerModelPickerConflict,
       otherModels: value?.otherModels === 'off' ? 'off' : 'on',
       compactionMode: value?.compactionMode === 'cloud' ? 'cloud' : 'dsh',
       reasoningCache: normalizeReasoningCache(value?.reasoningCache),
@@ -362,11 +360,6 @@ export function createPreferenceController(rpc) {
     setComposerModelPickerActive(active) {
       if (composerModelPickerActive === active) return
       composerModelPickerActive = active
-      publish()
-    },
-    setComposerModelPickerConflict(conflict) {
-      if (composerModelPickerConflict === conflict) return
-      composerModelPickerConflict = conflict
       publish()
     },
     retry: () => failedPatch === undefined ? load() : set(failedPatch),

@@ -68,7 +68,7 @@ Consultez le [guide officiel de DSH](https://github.com/deepseek-ai/deepseek-har
 2. Collez ce nom de package, avec sa version, dans le champ **Nom ou adresse du package** :
 
    ```text
-   dsh-codex-subscription@3.3.0
+   dsh-codex-subscription@3.3.3
    ```
 
 3. Cliquez sur **Installer** et attendez la fin de l’installation. Suivez les instructions de la page ; enregistrez votre travail avant de redémarrer si cela vous est demandé.
@@ -85,7 +85,7 @@ Pourquoi inclure la version : la page des plugins de DSH n’installe que des ve
 <summary>Installation dans le terminal (avec une commande dsh déjà installée)</summary>
 
 ```sh
-dsh plugin --profile web add dsh-codex-subscription@3.3.0
+dsh plugin --profile web add dsh-codex-subscription@3.3.3
 ```
 
 Suivez les instructions de redémarrage, puis connectez-vous dans **Paramètres → Codex**. La page Plugins et le terminal utilisent tous deux le système de gestion des installations de DSH.
@@ -98,7 +98,7 @@ Suivez les instructions de redémarrage, puis connectez-vous dans **Paramètres 
 Après vous être connecté et avoir sélectionné un modèle Codex dans Web, installez le même plugin dans le profil Headless :
 
 ```sh
-dsh plugin --profile headless add dsh-codex-subscription@3.3.0
+dsh plugin --profile headless add dsh-codex-subscription@3.3.3
 dsh --profile headless "Reply with only the word: ok"
 ```
 
@@ -164,9 +164,15 @@ Le tableau prend en charge les calques, les courbes natives, les pinceaux, les d
 <details>
 <summary>Exemple de dessin par l’Agent : fille-baleine</summary>
 
-Les agents ont dessiné ces exemples sur le tableau de croquis avec des traits natifs modifiables, sans faire appel à la génération d’images. Les trois utilisaient la même référence et les mêmes réglages de base pour l’outil de dessin. Il s’agit d’exécutions individuelles avec des niveaux d’intensité et des durées différents.
+Les agents ont dessiné ces exemples sur le tableau de croquis avec des traits natifs modifiables, sans faire appel à la génération d’images. Tous utilisaient la même référence et les mêmes réglages de base pour l’outil de dessin. Il s’agit d’exécutions individuelles avec des niveaux d’intensité et des durées différents.
 
 <p align="center"><b>Image de référence</b><br><img src="docs/assets/sketch-niang-reference.webp" width="320" alt="Image de référence originale de la fille-baleine"></p>
+
+<table>
+<tr><th width="50%">GPT-6.3-Astra</th><th width="50%">DeepSeek-V4.1-Flash-1214</th></tr>
+<tr><td><img src="docs/assets/sketch-niang-astra-6-3.png" width="320" alt="Dessin de la fille-baleine réalisé par GPT-6.3-Astra sur le tableau de croquis"></td><td><img src="docs/assets/sketch-niang-deepseek-v4-1-flash-1214.png" width="320" alt="Dessin de la fille-baleine réalisé par DeepSeek-V4.1-Flash-1214 sur le tableau de croquis"></td></tr>
+<tr><td>Moyenne · 14 min 1 s<br>497 traits</td><td>Élevée · 23 min 21 s<br>1 044 traits</td></tr>
+</table>
 
 <table>
 <tr><th width="33%">GPT-6-Astra</th><th width="33%">GPT-6.1-Sol</th><th width="33%">DeepSeek Flash</th></tr>
@@ -332,7 +338,7 @@ Trouvez ce plugin sur la page **Plugins** de DSH et utilisez l’action de mise 
 <summary>Commandes de terminal</summary>
 
 ```sh
-dsh plugin --profile web update dsh-codex-subscription@3.3.0
+dsh plugin --profile web update dsh-codex-subscription@3.3.3
 ```
 
 À exécuter uniquement si vous souhaitez désinstaller :

@@ -68,7 +68,7 @@
 2. Вставьте имя этого пакета вместе с его версией в поле **Package name or address**:
 
    ```text
-   dsh-codex-subscription@3.3.0
+   dsh-codex-subscription@3.3.3
    ```
 
 3. Нажмите **Install** и дождитесь завершения. Следуйте инструкциям на странице; если будет предложено перезапустить приложение, перед этим сохраните свою работу.
@@ -85,7 +85,7 @@
 <summary>Установка через терминал (если команда dsh уже установлена)</summary>
 
 ```sh
-dsh plugin --profile web add dsh-codex-subscription@3.3.0
+dsh plugin --profile web add dsh-codex-subscription@3.3.3
 ```
 
 Следуйте инструкциям по перезапуску, затем войдите в систему в разделе **Настройки → Codex**. И страница «Плагины», и терминал используют систему управления установками DSH.
@@ -98,7 +98,7 @@ dsh plugin --profile web add dsh-codex-subscription@3.3.0
 Войдите в систему и выберите модель Codex в Web, затем установите тот же плагин в профиле Headless:
 
 ```sh
-dsh plugin --profile headless add dsh-codex-subscription@3.3.0
+dsh plugin --profile headless add dsh-codex-subscription@3.3.3
 dsh --profile headless "Reply with only the word: ok"
 ```
 
@@ -164,9 +164,15 @@ dsh --profile headless "Reply with only the word: ok"
 <details>
 <summary>Пример рисунка Агента: девушка-кит</summary>
 
-Агенты нарисовали эти примеры на доске, используя нативные редактируемые штрихи, без вызова создания изображений. Во всех трёх случаях использовались один и тот же образец и базовые настройки инструмента рисования. Это отдельные запуски с разными уровнями рассуждений и продолжительностью.
+Агенты нарисовали эти примеры на доске, используя нативные редактируемые штрихи, без вызова создания изображений. Во всех случаях использовались один и тот же образец и базовые настройки инструмента рисования. Это отдельные запуски с разными уровнями рассуждений и продолжительностью.
 
 <p align="center"><b>Исходное изображение</b><br><img src="docs/assets/sketch-niang-reference.webp" width="320" alt="Исходное референсное изображение девушки-кита"></p>
+
+<table>
+<tr><th width="50%">GPT-6.3-Astra</th><th width="50%">DeepSeek-V4.1-Flash-1214</th></tr>
+<tr><td><img src="docs/assets/sketch-niang-astra-6-3.png" width="320" alt="Рисунок девушки-кита, созданный GPT-6.3-Astra на доске для набросков"></td><td><img src="docs/assets/sketch-niang-deepseek-v4-1-flash-1214.png" width="320" alt="Рисунок девушки-кита, созданный DeepSeek-V4.1-Flash-1214 на доске для набросков"></td></tr>
+<tr><td>Средний · 14 мин 1 с<br>497 штрихов</td><td>Высокий · 23 мин 21 с<br>1 044 штриха</td></tr>
+</table>
 
 <table>
 <tr><th width="33%">GPT-6-Astra</th><th width="33%">GPT-6.1-Sol</th><th width="33%">DeepSeek Flash</th></tr>
@@ -332,7 +338,7 @@ DSH управляет диалогами, подтверждениями инс
 <summary>Команды терминала</summary>
 
 ```sh
-dsh plugin --profile web update dsh-codex-subscription@3.3.0
+dsh plugin --profile web update dsh-codex-subscription@3.3.3
 ```
 
 Запускайте только в том случае, если хотите удалить плагин:

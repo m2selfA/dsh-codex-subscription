@@ -13,6 +13,7 @@ Read the `cordis-plugin-development` skill and references shipped with `@deepsee
 - **Model context.** Use supported system prompt sections, logged agent injection and native replay. Keep authoritative conversation state in the recorded history.
 - **Session records.** Check restrictions on public exports. The experimental record rules in `dsh-session/README.md` restrict external plugins from calling `appendPluginRecord()`.
 - **UI.** Use slot-owned React components and host theme tokens. Keep DOM and scroll ownership with the host. Check the rules for client package imports and for `dsh.client.inject` separately.
+- **Phone model selection.** Read the model list from `modelController.catalog()` on DSH 0.3. Older hosts provide `sessionController.modelCatalog()`. Both use `sessionController.selectModel()` to change a conversation's model.
 - **Operations.** Share host methods across UI and tools for ordinary data and settings operations. Reserve approval, answering user prompts and permission changes for the user.
 - **Authentication and RPC.** Preserve host credential storage, authenticated owner peers, exact routes, Host and Origin checks, and cancellation.
 - **Performance.** Prefer native observation and projection. Limit repeated history scans and polling while views are closed.
@@ -20,7 +21,7 @@ Read the `cordis-plugin-development` skill and references shipped with `@deepsee
 
 ## UI components and Ultra
 
-- **Model menu ownership (DSH 0.2.2-rc.2).** Extend `conversation.input.model.options` instead of replacing its owner. Preserve Agent Teams and any other list contributions. Use the published non-interactive label slot for the fast-mode icon and yield to another label contributor. A third-party picker decides which extension slots it renders; do not rewrite its preferences or private DOM. Speed and detail settings remain accessible independently of menu presentation. The plugin-inventory compatibility check is limited to the older replacement path.
+- **Model menu ownership (DSH 0.2.2-rc.2+).** Extend `conversation.input.model.options` instead of replacing its owner. Preserve Agent Teams and any other list contributions. Use the published non-interactive label slot for the fast-mode icon and yield to another label contributor. A third-party picker decides which extension slots it renders; do not rewrite its preferences or private DOM. Speed and detail settings remain accessible independently of menu presentation. The older full-replacement custom picker and plugin-inventory conflict polling have been retired; saved `legacy` preferences are accepted by the schema and treated as `auto`.
 
 - **React 19 client runtime (DSH 0.2.3-alpha.3+).** Receive React from the host's shared module table instead of bundling a second copy. Keep `react`, `react/jsx-runtime`, `react-dom`, and `react-dom/client` external. Accept both React 18 (older DSH hosts) and React 19.3 in peer dependencies. Read element refs from the version-specific own data descriptor so neither React 18's `props.ref` nor React 19's `element.ref` warning getter is invoked.
 
